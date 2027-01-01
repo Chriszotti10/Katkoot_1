@@ -181,9 +181,21 @@ async function saveProduct() {
   const file = document.getElementById('product-image').files[0];
   try {
     if (file) {
-      const ref = firebase.storage().ref(`prodotti/${Date.now()}_${file.name}`);
-      const snap = await ref.put(file);
-      data.imageUrl = await snap.ref.getDownloadURL();
+      // Upload su Cloudinary (gratuito)
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', 'katkoot_upload'); // da configurare
+
+      const res = await fetch('https://api.cloudinary.com/v1_1/Sacsnhke/image/upload', {
+        method: 'POST',
+        body: formData
+      });
+      const json = await res.json();
+      if (json.secure_url) {
+        data.imageUrl = json.secure_url;
+      } else {
+        throw new Error('Upload fallito');
+      }
     } else if (id) {
       const existing = products.find(p => p.id === id);
       if (existing?.imageUrl) data.imageUrl = existing.imageUrl;
