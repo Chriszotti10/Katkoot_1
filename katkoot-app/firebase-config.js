@@ -1,8 +1,8 @@
 window.firebaseConfig = {
-  apiKey: "AIzaSyAry_gXPWvaUPU85ozvNQtldbSC2rxm61g",
-  authDomain: "katkoot-82d31.firebaseapp.com",
-  projectId: "katkoot-82d31",
-  storageBucket: "katkoot-82d31.firebasestorage.app",
-  messagingSenderId: "370198798020",
-  appId: "1:370198798020:web:fcff394893f9312bba3391"
+  apiKey: "AIzaSyCby2GyJyMwLEKRMMxjEFNQwWToBIzIFec",
+  authDomain: "katkoot-cbd1e.firebaseapp.com",
+  projectId: "katkoot-cbd1e",
+  storageBucket: "katkoot-cbd1e.firebasestorage.app",
+  messagingSenderId: "785383839178",
+  appId: "1:785383839178:web:2a15ef906e9b5d97dd2b33"
 };
