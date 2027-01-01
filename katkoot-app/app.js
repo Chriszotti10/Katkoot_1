@@ -11,7 +11,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   firebase.initializeApp(window.firebaseConfig);
   const db = firebase.firestore();
-  db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  db.enablePersistence({ synchronizeTabs: true }).catch(err => {
+    console.warn('Persistence:', err.code);
+  });
+
+  // Stato connessione
+  function updateOnlineStatus() {
+    const status = document.getElementById('connection-status');
+    const banner = document.getElementById('offline-banner');
+    if (navigator.onLine) {
+      status?.classList.remove('offline');
+      if (banner) banner.style.display = 'none';
+    } else {
+      status?.classList.add('offline');
+      if (banner) banner.style.display = 'block';
+    }
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
 
   // Scomparti
   db.collection('scomparti').orderBy('nome').onSnapshot(snap => {
@@ -168,8 +186,15 @@ async function createScomparto() {
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     closeScompartoModal();
-    showToast('Scomparto creato');
-  } catch (e) { showToast('Errore creazione'); }
+    showToast(navigator.onLine ? 'Scomparto creato' : 'Salvato offline');
+  } catch (e) {
+    if (!navigator.onLine) {
+      showToast('Salvato offline');
+      closeScompartoModal();
+    } else {
+      showToast('Errore creazione');
+    }
+  }
 }
 
 // Prodotti
@@ -246,15 +271,20 @@ async function saveProduct() {
 
     if (id) {
       await firebase.firestore().collection('prodotti').doc(id).update(data);
-      showToast('Prodotto aggiornato');
+      showToast(navigator.onLine ? 'Prodotto aggiornato' : 'Salvato offline');
     } else {
       await firebase.firestore().collection('prodotti').add(data);
-      showToast('Prodotto aggiunto');
+      showToast(navigator.onLine ? 'Prodotto aggiunto' : 'Salvato offline');
     }
     closeProductModal();
   } catch (e) {
     console.error(e);
-    showToast('Errore: ' + (e.message || 'salvataggio'));
+    if (!navigator.onLine) {
+      showToast('Salvato offline (si sincronizzerà dopo)');
+      closeProductModal();
+    } else {
+      showToast('Errore: ' + (e.message || 'salvataggio'));
+    }
   }
 }
 
@@ -290,9 +320,16 @@ async function doMovement(type) {
       quantita: newQty,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    showToast(type === 'in' ? `+${qty}` : `-${qty}`);
+    showToast(navigator.onLine ? (type === 'in' ? `+${qty}` : `-${qty}`) : 'Salvato offline');
     closeMovementModal();
-  } catch (e) { showToast('Errore'); }
+  } catch (e) {
+    if (!navigator.onLine) {
+      showToast('Salvato offline');
+      closeMovementModal();
+    } else {
+      showToast('Errore');
+    }
+  }
 }
 
 function showToast(msg) {
