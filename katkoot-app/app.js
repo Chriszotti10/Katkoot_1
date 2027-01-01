@@ -31,6 +31,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentScomparto) renderProducts(e.target.value.trim().toLowerCase());
   });
 
+  document.getElementById('global-search')?.addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    renderGlobalSearch(q);
+  });
+
   document.getElementById('product-image')?.addEventListener('change', e => {
     const file = e.target.files[0];
     if (file) {
@@ -47,6 +52,39 @@ document.addEventListener('DOMContentLoaded', () => {
     o.addEventListener('click', e => { if (e.target === o) o.classList.remove('active'); });
   });
 });
+
+function renderGlobalSearch(query) {
+  const results = document.getElementById('global-results');
+  const grid = document.getElementById('scomparti-list');
+  if (!query) {
+    results.style.display = 'none';
+    grid.style.display = 'grid';
+    return;
+  }
+  const filtered = products.filter(p => p.nome.toLowerCase().includes(query));
+  grid.style.display = 'none';
+  results.style.display = 'block';
+
+  if (filtered.length === 0) {
+    results.innerHTML = '<p style="text-align:center;color:#64748b;padding:30px;">Nessun prodotto trovato</p>';
+    return;
+  }
+
+  results.innerHTML = filtered.map(p => {
+    const s = scomparti.find(x => x.id === p.scompartoId);
+    const low = p.quantita <= (p.quantitaMinima || 0);
+    const img = p.imageUrl || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48"%3E%3Crect fill="%23f1f5f9" width="48" height="48"/%3E%3Ctext x="24" y="30" text-anchor="middle" font-size="18"%3E📦%3C/text%3E%3C/svg%3E';
+    return `
+      <div class="product-card ${low ? 'low-stock' : ''}" onclick="openScomparto('${p.scompartoId}', '${escapeHtml(s?.nome || '')}')" style="cursor:pointer;">
+        <img class="product-img" src="${img}" alt="" style="width:48px;height:48px;" />
+        <div class="product-info">
+          <div class="product-name">${escapeHtml(p.nome)}</div>
+          <div class="product-qty ${low ? 'low' : ''}">${p.quantita}</div>
+          <div class="product-meta">${escapeHtml(s?.nome || 'Scomparto')} ${low ? '• Sotto scorta' : ''}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
 
 function renderScomparti() {
   const list = document.getElementById('scomparti-list');
@@ -75,6 +113,9 @@ function goBack() {
   document.getElementById('page-title').textContent = 'KATKOOT';
   document.getElementById('back-btn').style.display = 'none';
   document.getElementById('search-input').value = '';
+  document.getElementById('global-search').value = '';
+  document.getElementById('global-results').style.display = 'none';
+  document.getElementById('scomparti-list').style.display = 'grid';
 }
 
 function renderProducts(search = '') {
