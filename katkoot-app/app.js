@@ -181,10 +181,11 @@ async function saveProduct() {
   const file = document.getElementById('product-image').files[0];
   try {
     if (file) {
-      // Upload su Cloudinary (gratuito)
+      // Comprimi l'immagine prima dell'upload (utile sul telefono)
+      const compressed = await compressImage(file, 0.7, 1200);
       const formData = new FormData();
-      formData.append('file', file);
-      formData.append('upload_preset', 'katkoot_upload'); // da configurare
+      formData.append('file', compressed);
+      formData.append('upload_preset', 'katkoot_upload');
 
       const res = await fetch('https://api.cloudinary.com/v1_1/Sacsnhke/image/upload', {
         method: 'POST',
@@ -194,7 +195,8 @@ async function saveProduct() {
       if (json.secure_url) {
         data.imageUrl = json.secure_url;
       } else {
-        throw new Error('Upload fallito');
+        console.error('Cloudinary response:', json);
+        throw new Error(json.error?.message || 'Upload fallito');
       }
     } else if (id) {
       const existing = products.find(p => p.id === id);
@@ -211,7 +213,7 @@ async function saveProduct() {
     closeProductModal();
   } catch (e) {
     console.error(e);
-    showToast('Errore salvataggio');
+    showToast('Errore: ' + (e.message || 'salvataggio'));
   }
 }
 
@@ -259,6 +261,36 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove('show'), 2500);
 }
 function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+// Comprime l'immagine prima dell'upload
+function compressImage(file, quality = 0.7, maxWidth = 1200) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = e => {
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) {
+          h = Math.round(h * maxWidth / w);
+          w = maxWidth;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(blob => {
+          if (blob) resolve(new File([blob], file.name, { type: 'image/jpeg' }));
+          else reject(new Error('Compressione fallita'));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => reject(new Error('Immagine non valida'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Lettura file fallita'));
+    reader.readAsDataURL(file);
+  });
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
